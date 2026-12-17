@@ -307,11 +307,11 @@ table.rp{width:100%;border-collapse:collapse;font-size:10pt}
  .it .cam{width:50px;min-width:50px;height:50px;min-height:50px}
 }
 @media screen{
- #pv.fs{background:#fff;overflow:hidden}
+ #pv.fs{background:#8a8f99;overflow:hidden}
  #pv.fs.on{display:flex;align-items:center;justify-content:center}
  #pv.fs .tb,#pv.fs .lamp{display:none}
  #pv.fs .pgw{padding:0;margin:0}
- #pv.fs .paper{margin:0;box-shadow:none;min-height:0}
+ #pv.fs .paper{margin:0;flex:none}
 }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -660,7 +660,7 @@ $('bTambah').onclick=function(){itemModal(null)};
 /* pratinjau */
 function fit(){var p=$('paper');p.style.zoom=1;var w=p.offsetWidth,a=window.innerWidth-16;
  /* layar penuh: seluruh tabel harus muat dalam satu layar */
- if($('pv').classList.contains('fs'))p.style.zoom=Math.min(window.innerWidth/w,window.innerHeight/p.offsetHeight);
+ if($('pv').classList.contains('fs'))p.style.zoom=Math.min((window.innerWidth-16)/w,(window.innerHeight-16)/p.offsetHeight);
  else p.style.zoom=a<w?a/w:1}
 function fsOff(){var v=$('pv');if(!v.classList.contains('fs'))return;v.classList.remove('fs');
  if(document.fullscreenElement)document.exitFullscreen().catch(function(){});fit()}
