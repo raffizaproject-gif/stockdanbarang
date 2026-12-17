@@ -306,6 +306,13 @@ table.rp{width:100%;border-collapse:collapse;font-size:10pt}
  .it .qt .un{right:14px;font-size:13px}
  .it .cam{width:50px;min-width:50px;height:50px;min-height:50px}
 }
+@media screen{
+ #pv.fs{background:#fff;overflow:hidden}
+ #pv.fs.on{display:flex;align-items:center;justify-content:center}
+ #pv.fs .tb,#pv.fs .lamp{display:none}
+ #pv.fs .pgw{padding:0;margin:0}
+ #pv.fs .paper{margin:0;box-shadow:none;min-height:0}
+}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -405,7 +412,7 @@ table.rp{width:100%;border-collapse:collapse;font-size:10pt}
 </div>
 
 <div id="pv">
- <div class="tb"><button id="pvK">← Kembali</button><button class="p" id="pvC">Cetak</button><button class="p" id="pvP">Simpan PDF</button></div>
+ <div class="tb"><button id="pvK">← Kembali</button><button id="pvF">⛶ Layar Penuh</button><button class="p" id="pvC">Cetak</button><button class="p" id="pvP">Simpan PDF</button></div>
  <div class="pgw"><div class="paper" id="paper"></div></div>
 </div>
 
@@ -651,7 +658,20 @@ $('bTambah').onclick=function(){itemModal(null)};
 
 
 /* pratinjau */
-function fit(){var p=$('paper');p.style.zoom=1;var w=p.offsetWidth,a=window.innerWidth-16;p.style.zoom=a<w?a/w:1}
+function fit(){var p=$('paper');p.style.zoom=1;var w=p.offsetWidth,a=window.innerWidth-16;
+ /* layar penuh: seluruh tabel harus muat dalam satu layar */
+ if($('pv').classList.contains('fs'))p.style.zoom=Math.min(window.innerWidth/w,window.innerHeight/p.offsetHeight);
+ else p.style.zoom=a<w?a/w:1}
+function fsOff(){var v=$('pv');if(!v.classList.contains('fs'))return;v.classList.remove('fs');
+ if(document.fullscreenElement)document.exitFullscreen().catch(function(){});fit()}
+function fsOn(){var v=$('pv');v.classList.add('fs');v.scrollTop=0;fit();
+ var go=v.requestFullscreen||v.webkitRequestFullscreen;
+ if(go){var r=go.call(v);if(r&&r.then)r.then(fit,function(){})}
+ else toast('Ketuk layar untuk keluar')}
+$('pvF').onclick=function(e){e.stopPropagation();fsOn()};
+$('pv').addEventListener('click',fsOff);
+document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement)fsOff();else fit()});
+window.addEventListener('resize',function(){if($('pv').classList.contains('fs'))fit()});
 function nv(x){return x&&typeof x==='object'?x:{k:x==null?'':x}}
 function cellV(v){return v!=null&&v!==''?fmt(num(v)):''}
 function anyV(r){return['a','m','k'].some(function(f){return r[f]!=null&&r[f]!==''})}
