@@ -429,9 +429,16 @@ var PRESET=[];
 var S=null,$=function(i){return document.getElementById(i)};
 function hideBoot(){var b=document.getElementById('boot');if(b)b.style.display='none'}
 var authDone=false;setTimeout(function(){if(!authDone){hideBoot();var l=document.getElementById('lg');if(l)l.className='ov on'}},8000);
+/* Menu baru: ditambahkan sekali ke daftar yang sudah tersimpan (perangkat maupun cloud) */
+var BARU=[['n1','Sendok Es Krim','Pcs','Cup Ex Top'],['n2','Kardus Ice Cream','Pcs'],['n3','Es Krim','Gram'],['n4','Pistachio Kunafa','Gram']];
+function addBaru(list){BARU.forEach(function(b){
+ if(list.some(function(x){return x.id===b[0]||String(x.nama).toLowerCase()===b[1].toLowerCase()}))return;
+ var i=-1;list.forEach(function(x,j){if(x.nama===b[3])i=j});
+ list.splice(i<0?list.length:i,0,{id:b[0],nama:b[1],sat:b[2]})})}
 function load(){try{var r=localStorage.getItem(K);if(r)S=JSON.parse(r)}catch(e){}
  if(S&&S.items)S.items.forEach(function(i){i.nama=i.nama.replace(/^(Goldenfill \w+) (Crunchy|Crunch|Jam)$/i,'$1')});
  if(!S||!S.items){S={items:DEF.map(function(d,i){return{id:'d'+i,nama:d[0],sat:d[1]}}),data:{},cabName:''}}
+ if(!S.v2){addBaru(S.items);S.v2=1}
  if(typeof S.cabName!=='string')S.cabName='';
  if(!Array.isArray(S.proj))S.proj=[];
  if(!Array.isArray(S.locs))S.locs=[];
@@ -1464,7 +1471,7 @@ function clean(o){return JSON.parse(JSON.stringify(o))}
 function sync(){
  pend=false;if(!db||!auth||!auth.currentUser)return Promise.resolve();
  var ps=[],tk=key();
- var it=JSON.stringify(S.items);if(it!==L.items){L.items=it;ps.push(db.doc('app/items').set({items:clean(S.items)}))}
+ var it=JSON.stringify(S.items);if(it!==L.items){L.items=it;ps.push(db.doc('app/items').set({items:clean(S.items),ver:2}))}
  var lc=JSON.stringify(S.locs);if(lc!==L.locs){L.locs=lc;ps.push(db.doc('app/locs').set({list:clean(S.locs)}))}
  if(DRE.test(tk)&&S.data[tk]){var sd=JSON.stringify(S.data[tk]);if(sd!=='{}'&&sd!==L.stok[tk]){L.stok[tk]=sd;ps.push(db.doc('stok/'+uid()+'_'+tk).set(JSON.parse(sd)))}}
  var ids={};
@@ -1481,9 +1488,9 @@ function subStok(){
  prefetchPrev()}
 function startSync(){
  stopSync();L={items:'',locs:'',stok:{},proj:{}};firstProj=true;
- unsubs.push(db.doc('app/items').onSnapshot(function(s){if(pend||s.metadata.hasPendingWrites)return;
+ unsubs.push(db.doc('app/items').onSnapshot({includeMetadataChanges:true},function(s){if(pend||s.metadata.hasPendingWrites)return;
   var v=s.exists&&s.data().items;
-  if(Array.isArray(v)){S.items=v;L.items=JSON.stringify(v);render()}else if(!s.metadata.fromCache){L.items='';queueSync()}},function(){}));
+  if(Array.isArray(v)){S.items=v;L.items=JSON.stringify(v);if(s.data().ver!==2){addBaru(S.items);if(!s.metadata.fromCache){L.items='';queueSync()}}render()}else if(!s.metadata.fromCache){L.items='';queueSync()}},function(){}));
  unsubs.push(db.doc('app/locs').onSnapshot(function(s){if(pend||s.metadata.hasPendingWrites)return;
   var v=s.exists&&s.data().list;
   if(Array.isArray(v)){S.locs=v;L.locs=JSON.stringify(v);renderLocs();showLocInfo()}else if(!s.metadata.fromCache){L.locs='';queueSync()}},function(){}));
