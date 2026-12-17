@@ -659,7 +659,7 @@ function anyV(r){return['a','m','k'].some(function(f){return r[f]!=null&&r[f]!==
 var NMF={'goldenfill choco':'Goldenfill Choco Crunchy','goldenfill cheese':'Goldenfill Cheese Crunchy','goldenfill greentea':'Goldenfill Greentea Crunch','goldenfill tiramisu':'Goldenfill Tiramisu Crunch','goldenfill strawberry':'Goldenfill Strawberry Jam','goldenfill blueberry':'Goldenfill Blueberry Jam'};
 function nmF(n){return NMF[String(n).toLowerCase()]||n}
 function tglF(t){var q=t.split('-');return new Date(+q[0],+q[1]-1,+q[2]).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}
-function judulF(t){return t.slice(0,4)+' - FORM PENCATATAN STOCK HARIAN'}
+function judulF(t){return t.slice(0,4)+' - FORM PENCATATAN STOCK HARIAN - Google Spreadsheet'}
 function formPdf(doc,tgl,cab,body){
  doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text(judulF(tgl),105,18,{align:'center'});
  var s3=function(c){return{content:c,rowSpan:3}},s2=function(c){return{content:c,colSpan:2}};
