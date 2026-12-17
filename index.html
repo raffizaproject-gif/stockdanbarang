@@ -507,9 +507,19 @@ $('tb').addEventListener('input',function(e){
  var t=e.target,f=t.getAttribute('data-f');if(!f)return;
  var v=t.value.replace(',','.').replace(/[^0-9.]/g,''),p=v.indexOf('.');
  if(p>=0)v=v.slice(0,p+1)+v.slice(p+1).replace(/\./g,'');
- if(v!==t.value)t.value=v;
  var row=t.closest('.it'),id=row.getAttribute('data-id'),k=key();
  var it0=S.items.filter(function(x){return x.id===id})[0];
+ /* Barang gram (Stok Awal & Keluar): angka terakhir otomatis jadi desimal, 8105 -> 810.5 */
+ if(it0&&unitKind(it0.sat)==='g'&&!kgIn(it0,f)){
+  /* t._d = tombol angka yang benar-benar diketik, t._s = tulisan terakhir di kolom */
+  var sh=t._s,del=/^delete/.test(e.inputType||''),dg;
+  if(sh&&v.indexOf(sh)===0)dg=t._d+v.slice(sh.length).replace(/\D/g,'');
+  else if(del&&sh&&v===sh.slice(0,-1))dg=t._d.slice(0,-1);
+  else dg=v.replace(/\D/g,'');
+  /* ratusan/ribuan bulat (100..900, 1000..9000) dipakai utuh: 100 -> 100.0 */
+  v=(!dg||(del&&!Number(dg)))?'':(/^[1-9]000?$/.test(dg)?Number(dg):Number(dg)/10).toFixed(1);
+  t._d=dg;t._s=v}
+ if(v!==t.value)t.value=v;
  S.data[k]=S.data[k]||{};S.data[k][id]=S.data[k][id]||{};S.data[k][id][f]=(it0&&kgIn(it0,f))?fromKgStr(v):v;
  row.classList.toggle('fl',v!==''&&(!it0||!kgIn(it0,f)||fromKgStr(v)!==''));stats();
  auto();
