@@ -329,30 +329,37 @@ $('list').addEventListener('click',function(e){var b=e.target.closest('button');
 /* ----- penampil PDF ----- */
 function b64url(b){var bin=atob(b),n=bin.length,u=new Uint8Array(n);for(var i=0;i<n;i++)u[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:'application/pdf'}))}
 /* PDF dibuat langsung dari data laporan, sehingga semua laporan lama ikut memakai format terbaru */
+/* Format mengikuti FORM PENCATATAN STOCK HARIAN */
+var NMF={'goldenfill choco':'Goldenfill Choco Crunchy','goldenfill cheese':'Goldenfill Cheese Crunchy','goldenfill greentea':'Goldenfill Greentea Crunch','goldenfill tiramisu':'Goldenfill Tiramisu Crunch','goldenfill strawberry':'Goldenfill Strawberry Jam','goldenfill blueberry':'Goldenfill Blueberry Jam'};
+function nmF(n){return NMF[String(n).toLowerCase()]||n}
+function tglF(t){var q=t.split('-');return new Date(+q[0],+q[1]-1,+q[2]).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}
+function judulF(t){return t.slice(0,4)+' - FORM PENCATATAN STOCK HARIAN - Google Spreadsheet'}
+function formPdf(doc,tgl,cab,body){
+ doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text(judulF(tgl),105,18,{align:'center'});
+ var s3=function(c){return{content:c,rowSpan:3}},s2=function(c){return{content:c,colSpan:2}};
+ doc.autoTable({startY:28,theme:'grid',margin:{left:14,right:14},
+  head:[[s3('No'),s3('Nama Barang'),s3('Satuan'),'Tanggal',s2(tglF(tgl))],['Cabang',s2(cab||'-')],['Stok Awal','Stok Masuk','Stok Akhir']],body:body,
+  styles:{fontSize:10,cellPadding:1.8,lineColor:[0,0,0],lineWidth:.2,textColor:[0,0,0],minCellHeight:8,valign:'middle',halign:'center'},
+  headStyles:{fillColor:[255,255,255],fontStyle:'bold'},
+  bodyStyles:{fontSize:11},
+  columnStyles:{0:{cellWidth:11},1:{cellWidth:60,halign:'left'},2:{cellWidth:22},3:{cellWidth:30},4:{cellWidth:30},5:{cellWidth:29}},
+  didParseCell:function(c){if(c.section==='body'&&c.column.index===1)c.cell.styles.font='times'}})}
+function formH(tgl,cab,rows){
+ return'<div style="text-align:center;margin-bottom:6mm">'+esc(judulF(tgl))+'</div><table class="rp"><thead><tr><th rowspan="3" style="width:9mm">No</th><th rowspan="3">Nama Barang</th><th rowspan="3" style="width:18mm">Satuan</th><th>Tanggal</th><th colspan="2">'+esc(tglF(tgl))+'</th></tr><tr><th>Cabang</th><th colspan="2">'+esc(cab||'-')+'</th></tr><tr><th>Stok Awal</th><th>Stok Masuk</th><th>Stok Akhir</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6" class="c">Tidak ada barang</td></tr>')+'</tbody></table>'}
 function makePdf(r){
  try{
   if(!window.jspdf||!window.jspdf.jsPDF)return'';
   var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
   if(typeof doc.autoTable!=='function')return'';
-  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('DEAR CROFFLE',105,16,{align:'center'});
-  doc.setFontSize(17);doc.text('LAPORAN STOK BARANG',105,25,{align:'center'});
-  doc.setFont('helvetica','normal');doc.setFontSize(11);
-  doc.text('Tanggal',14,36);doc.text(': '+tglID(r.tgl),40,36);
-  doc.text('Cabang',14,42);doc.text(': '+(r.cab||'-'),40,42);
-  var body=(r.rows||[]).map(function(x,i){return[String(i+1),x.n,x.s,cv(x.a),cv(x.m),cv(x.k)]});
-  doc.autoTable({startY:48,head:[['No','Nama Barang','Satuan','Stok Awal','Stok Masuk','Stok Keluar']],body:body,theme:'grid',
-   styles:{fontSize:10,cellPadding:2,lineColor:[0,0,0],lineWidth:.2,textColor:[0,0,0],minCellHeight:8,valign:'middle'},
-   headStyles:{fillColor:[230,230,230],textColor:[0,0,0],halign:'center'},
-   columnStyles:{0:{halign:'center',cellWidth:10},2:{halign:'center',cellWidth:18},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}}});
+  formPdf(doc,r.tgl,r.cab,(r.rows||[]).map(function(x,i){return[String(i+1),nmF(x.n),x.s,cv(x.a),cv(x.m),cv(x.k)]}));
   return URL.createObjectURL(doc.output('blob'))
  }catch(e){return''}}
 function getPdf(r,cb){cb(makePdf(r))}
 function dl(url,r){var a=document.createElement('a');a.href=url;a.download='Laporan-'+String(r.cab).replace(/[^\w\-]+/g,'_')+'-'+r.tgl+'.pdf';document.body.appendChild(a);a.click();a.remove()}
 function paperH(r){
  var rows=(r.rows||[]).map(function(x,i){
-  return'<tr><td class="c">'+(i+1)+'</td><td>'+esc(x.n)+'</td><td class="c">'+esc(x.s)+'</td><td class="r">'+cv(x.a)+'</td><td class="r">'+cv(x.m)+'</td><td class="r">'+cv(x.k)+'</td></tr>'}).join('');
- $('paper').innerHTML='<div class="br">DEAR CROFFLE</div><h2>LAPORAN STOK BARANG</h2><div class="info"><div><span>Tanggal</span>: '+esc(tglID(r.tgl))+'</div><div><span>Cabang</span>: '+esc(r.cab||'-')+'</div></div>'+
- '<table class="rp"><thead><tr><th style="width:9mm">No</th><th>Nama Barang</th><th style="width:16mm">Satuan</th><th>Stok Awal</th><th>Stok Masuk</th><th>Stok Keluar</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6" class="c">Tidak ada barang</td></tr>')+'</tbody></table>'}
+  return'<tr><td class="c">'+(i+1)+'</td><td>'+esc(nmF(x.n))+'</td><td class="c">'+esc(x.s)+'</td><td class="r">'+cv(x.a)+'</td><td class="r">'+cv(x.m)+'</td><td class="r">'+cv(x.k)+'</td></tr>'}).join('');
+ $('paper').innerHTML=formH(r.tgl,r.cab,rows)}
 function fit(){var p=$('paper');p.style.zoom=1;var w=p.offsetWidth,a=window.innerWidth-16;p.style.zoom=a<w?a/w:1}
 function closeV(){$('vw').className='';$('vf').removeAttribute('src');if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=''}curR=null}
 function openV(r){
